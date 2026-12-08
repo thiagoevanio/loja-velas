@@ -1,0 +1,24 @@
+rules_version = '2';
+
+// E-mail Google do administrador: o mesmo do VITE_ADMIN_EMAILS no .env.local e do firestore.rules.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.uid in ['S83R6xfPfEe3GpG3sliqUBBMyKl2']
+        || (request.auth.token.email_verified == true
+            && request.auth.token.email.lower() in ['thiagoevanio12@gmail.com'])
+      );
+    }
+
+    match /{allPaths=**} {
+      // Fotos e vídeos da loja são públicos para visualização
+      allow read: if true;
+      // Só o admin envia/apaga; somente imagem ou vídeo, até 100 MB
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.size < 100 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType.matches('video/.*'));
+    }
+  }
+}
